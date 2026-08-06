@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruleta de Operaciones - Bingo Matemático</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --coral: #FF6B5B;
+    --sun: #FFC93C;
+    --sky: #3EC6C6;
+    --grass: #5FBF6F;
+    --grape: #9B72E8;
+    --cream: #FFF7EA;
+    --ink: #2E2A26;
+    --card-shadow: 0 10px 0 rgba(46,42,38,0.12);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 8% 12%, rgba(255,201,60,0.35) 0, transparent 40%),
+      radial-gradient(circle at 92% 85%, rgba(62,198,198,0.30) 0, transparent 42%),
+      var(--cream);
+    font-family: 'Nunito', sans-serif;
+    color: var(--ink);
+    padding: 28px 16px 60px;
+  }
+
+  .wrap { max-width: 1000px; margin: 0 auto; }
+
+  header {
+    text-align: center;
+    margin-bottom: 22px;
+  }
+
+  h1 {
+    font-family: 'Baloo 2', cursive;
+    font-size: clamp(28px, 5vw, 46px);
+    margin: 0 0 6px;
+    color: var(--coral);
+    text-shadow: 3px 3px 0 rgba(255,201,60,0.55);
+  }
+
+  .subtitle {
+    font-weight: 700;
+    color: #7a6f63;
+    font-size: 15px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 24px;
+    margin-top: 26px;
+  }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: #fff;
+    border-radius: 26px;
+    padding: 22px;
+    box-shadow: var(--card-shadow);
+    border: 3px solid rgba(46,42,38,0.06);
+  }
+
+  /* --- Spinner stage --- */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .modes {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .mode-btn {
+    font-family: 'Baloo 2', cursive;
+    font-size: 14px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 2px solid rgba(46,42,38,0.12);
+    background: #fdf6ea;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--ink);
+    transition: transform .12s ease;
+  }
+  .mode-btn.active {
+    background: var(--grape);
+    color: #fff;
+    border-color: var(--grape);
+    transform: translateY(-2px);
+  }
+  .mode-btn:hover { transform: translateY(-2px); }
+
+  .marquee {
+    width: 100%;
+    max-width: 360px;
+    aspect-ratio: 1.5 / 1;
+    background: linear-gradient(180deg, #fffdf8, #fff2d8);
+    border-radius: 22px;
+    border: 6px solid var(--sun);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 6px #fff, 0 8px 0 rgba(46,42,38,0.10);
+  }
+
+  .op-display {
+    font-family: 'Baloo 2', cursive;
+    font-weight: 800;
+    font-size: clamp(34px, 8vw, 54px);
+    color: var(--ink);
+    letter-spacing: 1px;
+    text-align: center;
+    transition: transform .08s ease;
+  }
+
+  .op-display .eq { color: var(--coral); }
+
+  .marquee.landed .op-display {
+    animation: pop .38s ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.7) rotate(-3deg); }
+    60% { transform: scale(1.12) rotate(2deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  .badge-result {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    background: var(--grass);
+    color: #fff;
+    font-family: 'Baloo 2', cursive;
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: all .25s ease;
+  }
+  .badge-result.show { opacity: 1; transform: translateY(0); }
+
+  .spin-btn {
+    font-family: 'Baloo 2', cursive;
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--coral);
+    border: none;
+    padding: 14px 46px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #c8493c;
+    letter-spacing: 1px;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .spin-btn:active {
+    transform: translateY(6px);
+    box-shadow: 0 0 0 #c8493c;
+  }
+  .spin-btn:disabled {
+    background: #d8cfc2;
+    box-shadow: 0 6px 0 #b6ac9e;
+    cursor: not-allowed;
+  }
+
+  .reveal-btn {
+    font-family: 'Baloo 2', cursive;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+    background: var(--sun);
+    border: none;
+    padding: 12px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #d9a922;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .reveal-btn:active {
+    transform: translateY(6px);
+    box-shadow: 0 0 0 #d9a922;
+  }
+  .reveal-btn:disabled {
+    background: #d8cfc2;
+    box-shadow: 0 6px 0 #b6ac9e;
+    cursor: not-allowed;
+  }
+
+  .reset-link {
+    font-weight: 700;
+    color: #a08f7d;
+    background: none;
+    border: none;
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .status-line {
+    font-family: 'Baloo 2', cursive;
+    font-size: 17px;
+    color: var(--grape);
+    min-height: 22px;
+    text-align: center;
+  }
+
+  /* --- Board --- */
+  .board-title {
+    font-family: 'Baloo 2', cursive;
+    font-size: 19px;
+    margin: 0 0 12px;
+    color: var(--ink);
+  }
+  .board-title span { color: var(--sky); }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .cell {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Baloo 2', cursive;
+    font-weight: 700;
+    font-size: 17px;
+    border-radius: 12px;
+    background: #f3ede1;
+    color: #b3a892;
+    transition: all .25s ease;
+  }
+  .cell.called {
+    background: var(--sky);
+    color: #fff;
+    transform: scale(1.05);
+    box-shadow: 0 4px 0 #2b9a9a;
+  }
+  .cell.last {
+    background: var(--coral);
+    box-shadow: 0 4px 0 #c8493c;
+    animation: ring .5s ease;
+  }
+  @keyframes ring {
+    0% { transform: scale(1.3); }
+    100% { transform: scale(1.05); }
+  }
+
+  .history {
+    margin-top: 20px;
+  }
+  .history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 190px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .history-list li {
+    background: #fdf6ea;
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .history-list li .op {
+    color: var(--ink);
+  }
+  .history-list li .res {
+    color: var(--grass);
+    font-family: 'Baloo 2', cursive;
+  }
+  .history-list li:first-child {
+    background: #fff1e2;
+    border: 2px solid var(--sun);
+  }
+
+  .win-banner {
+    display: none;
+    text-align: center;
+    font-family: 'Baloo 2', cursive;
+    font-size: 22px;
+    color: var(--grass);
+    margin-top: 10px;
+  }
+  .win-banner.show { display: block; }
+
+  footer {
+    text-align: center;
+    margin-top: 26px;
+    color: #b3a892;
+    font-size: 12px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎡 Ruleta de Operaciones</h1>
+    <div class="subtitle">Bingo Matemático — Segundo Grado · resultados del 1 al 20</div>
+  </header>
+
+  <div class="layout">
+    <section class="panel stage">
+      <div class="modes">
+        <button class="mode-btn active" data-mode="suma">➕ Sumas</button>
+        <button class="mode-btn" data-mode="resta">➖ Restas</button>
+        <button class="mode-btn" data-mode="mixto">🔀 Mixto</button>
+      </div>
+
+      <div class="marquee" id="marquee">
+        <span class="badge-result" id="badgeResult"></span>
+        <div class="op-display" id="opDisplay">¡Listo!</div>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="spin-btn" id="spinBtn">GIRAR 🎉</button>
+        <button class="reveal-btn" id="revealBtn" disabled>👁️ Revelar</button>
+      </div>
+      <div class="status-line" id="statusLine">Toca "Girar" para sacar la primera operación</div>
+      <button class="reset-link" id="resetBtn">🔄 Reiniciar juego</button>
+    </section>
+
+    <section class="panel">
+      <p class="board-title">Números llamados <span id="calledCount">(0/20)</span></p>
+      <div class="board" id="board"></div>
+
+      <div class="win-banner" id="winBanner">🏆 ¡Se llamaron los 20 números! 🏆</div>
+
+      <div class="history">
+        <p class="board-title">Historial <span>de la ronda</span></p>
+        <ul class="history-list" id="historyList"></ul>
+      </div>
+    </section>
+  </div>
+
+  <footer>Basado en Number Facts Bingo Game 2 · ictgames.com</footer>
+</div>
+
+<script>
+(function () {
+  const TOTAL = 20;
+  let mode = 'suma';
+  let called = new Set();
+  let history = [];
+  let spinning = false;
+
+  const board = document.getElementById('board');
+  const opDisplay = document.getElementById('opDisplay');
+  const marquee = document.getElementById('marquee');
+  const spinBtn = document.getElementById('spinBtn');
+  const revealBtn = document.getElementById('revealBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const statusLine = document.getElementById('statusLine');
+  const calledCount = document.getElementById('calledCount');
+  const historyList = document.getElementById('historyList');
+  const winBanner = document.getElementById('winBanner');
+  const badgeResult = document.getElementById('badgeResult');
+  const modeBtns = document.querySelectorAll('.mode-btn');
+
+  let current = null; // { n, fact, revealed }
+
+  function buildBoard() {
+    board.innerHTML = '';
+    for (let n = 1; n <= TOTAL; n++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = '?';
+      cell.dataset.n = n;
+      cell.id = 'cell-' + n;
+      board.appendChild(cell);
+    }
+  }
+
+  // Genera pares (a,b) para sumas y restas cuyo resultado sea n,
+  // usando numeros amigables para segundo grado (0-20).
+  function additionFacts(n) {
+    const facts = [];
+    for (let a = 0; a <= n; a++) {
+      const b = n - a;
+      if (a === 0 || b === 0) continue; // evitar "+0" para mas practica real
+      facts.push({ a, b, op: '+', symbol: '+' });
+    }
+    return facts;
+  }
+
+  function subtractionFacts(n) {
+    const facts = [];
+    // a - b = n, con a hasta 20
+    for (let b = 1; b <= 20 - n; b++) {
+      const a = n + b;
+      if (a > 20) continue;
+      facts.push({ a, b, op: '-', symbol: '−' });
+    }
+    return facts;
+  }
+
+  function pickFact(n, currentMode) {
+    let pool = [];
+    if (currentMode === 'suma') pool = additionFacts(n);
+    else if (currentMode === 'resta') pool = subtractionFacts(n);
+    else {
+      const useAdd = Math.random() < 0.5;
+      pool = useAdd ? additionFacts(n) : subtractionFacts(n);
+      if (pool.length === 0) {
+        pool = useAdd ? subtractionFacts(n) : additionFacts(n);
+      }
+    }
+    if (pool.length === 0) return { a: n, b: 0, op: '+', symbol: '+' };
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function remainingNumbers() {
+    const rem = [];
+    for (let n = 1; n <= TOTAL; n++) {
+      if (!called.has(n)) rem.push(n);
+    }
+    return rem;
+  }
+
+  function updateCalledCount() {
+    calledCount.textContent = '(' + called.size + '/' + TOTAL + ')';
+  }
+
+  function markCell(n) {
+    document.querySelectorAll('.cell.last').forEach(c => c.classList.remove('last'));
+    const cell = document.getElementById('cell-' + n);
+    cell.classList.add('called');
+    cell.classList.add('last');
+    cell.textContent = '?';
+  }
+
+  function revealCell(n) {
+    const cell = document.getElementById('cell-' + n);
+    cell.textContent = n;
+  }
+
+  function pushHistory(fact, n) {
+    history.unshift({ fact, n, revealed: false });
+    renderHistory();
+  }
+
+  function renderHistory() {
+    historyList.innerHTML = '';
+    history.slice(0, 12).forEach(item => {
+      const li = document.createElement('li');
+      const opSpan = document.createElement('span');
+      opSpan.className = 'op';
+      opSpan.textContent = item.fact.a + ' ' + item.fact.symbol + ' ' + item.fact.b;
+      const resSpan = document.createElement('span');
+      resSpan.className = 'res';
+      resSpan.textContent = item.revealed ? ('= ' + item.n) : '= ?';
+      li.appendChild(opSpan);
+      li.appendChild(resSpan);
+      historyList.appendChild(li);
+    });
+  }
+
+  function setModeUI(newMode) {
+    mode = newMode;
+    modeBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === newMode);
+    });
+  }
+
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (spinning) return;
+      setModeUI(btn.dataset.mode);
+    });
+  });
+
+  function spin() {
+    if (spinning) return;
+    const rem = remainingNumbers();
+    if (rem.length === 0) return;
+
+    spinning = true;
+    spinBtn.disabled = true;
+    marquee.classList.remove('landed');
+    badgeResult.classList.remove('show');
+    statusLine.textContent = 'Girando...';
+
+    let ticks = 0;
+    const maxTicks = 16 + Math.floor(Math.random() * 6);
+    const interval = setInterval(() => {
+      const randN = rem[Math.floor(Math.random() * rem.length)];
+      const randFact = pickFact(randN, mode === 'mixto' ? (Math.random() < 0.5 ? 'suma' : 'resta') : mode);
+      opDisplay.innerHTML = randFact.a + ' ' + randFact.symbol + ' ' + randFact.b + ' <span class="eq">=</span> ?';
+      ticks++;
+      if (ticks >= maxTicks) {
+        clearInterval(interval);
+        landOn(rem);
+      }
+    }, 70);
+  }
+
+  function landOn(rem) {
+    const n = rem[Math.floor(Math.random() * rem.length)];
+    const fact = pickFact(n, mode);
+    opDisplay.innerHTML = fact.a + ' ' + fact.symbol + ' ' + fact.b + ' <span class="eq">=</span> ?';
+    marquee.classList.add('landed');
+    badgeResult.textContent = '¡Calcula y marca!';
+    badgeResult.classList.add('show');
+
+    called.add(n);
+    markCell(n);
+    updateCalledCount();
+    pushHistory(fact, n);
+    current = { n, fact, revealed: false };
+    revealBtn.disabled = false;
+
+    spinning = false;
+    spinBtn.disabled = false;
+
+    if (called.size >= TOTAL) {
+      statusLine.textContent = 'Resuelve la última operación... ¡y listo!';
+    } else {
+      statusLine.textContent = 'Resuelve la operación y marca tu cartón';
+    }
+  }
+
+  function revealCurrent() {
+    if (!current || current.revealed) return;
+    current.revealed = true;
+    const { n, fact } = current;
+    opDisplay.innerHTML = fact.a + ' ' + fact.symbol + ' ' + fact.b + ' <span class="eq">=</span> ' + n;
+    badgeResult.textContent = '¡Resultado ' + n + '!';
+    revealCell(n);
+    if (history.length > 0 && history[0].n === n) {
+      history[0].revealed = true;
+      renderHistory();
+    }
+    revealBtn.disabled = true;
+
+    if (called.size >= TOTAL) {
+      statusLine.textContent = '¡Se llamaron todos los números!';
+      winBanner.classList.add('show');
+      spinBtn.disabled = true;
+    } else {
+      statusLine.textContent = 'Marca el ' + n + ' en tu cartón si lo tienes';
+    }
+  }
+
+  function resetGame() {
+    called = new Set();
+    history = [];
+    current = null;
+    spinning = false;
+    winBanner.classList.remove('show');
+    marquee.classList.remove('landed');
+    badgeResult.classList.remove('show');
+    opDisplay.textContent = '¡Listo!';
+    statusLine.textContent = 'Toca "Girar" para sacar la primera operación';
+    historyList.innerHTML = '';
+    spinBtn.disabled = false;
+    revealBtn.disabled = true;
+    buildBoard();
+    updateCalledCount();
+  }
+
+  spinBtn.addEventListener('click', spin);
+  revealBtn.addEventListener('click', revealCurrent);
+  resetBtn.addEventListener('click', resetGame);
+
+  buildBoard();
+  updateCalledCount();
+})();
+</script>
+</body>
+</html>
